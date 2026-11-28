@@ -104,12 +104,22 @@ class _TodoPageState extends State<TodoPage> {
 
   // 할 일 삭제
   Future<void> deleteTodo(Todo todo) async {
+    // 1. 화면에서 제거
     setState(() {
       todos.remove(todo);
     });
 
+    // 2. SQLite에서 삭제
     if (todo.id != null) {
       await DatabaseHelper.instance.deleteTodo(todo.id!);
+    }
+
+    // 3. Firestore에서 삭제
+    try {
+      await FirestoreService().deleteTodo(todo);
+      print('Firestore 삭제 동기화 성공!');
+    } catch (e) {
+      print('Firestore 삭제 동기화 실패: $e');
     }
   }
 
@@ -292,7 +302,27 @@ class _TodoPageState extends State<TodoPage> {
   @override
   void initState() {
     super.initState();
-    loadTodos();
+    initializeTodos();
+  }
+
+  Future<void> initializeTodos() async {
+    try {
+      // 1. Firestore 데이터 가져오기
+      final cloudTodos = await FirestoreService().getTodos();
+
+      // 2. SQLite에 반영
+      for (final todo in cloudTodos) {
+        await DatabaseHelper.instance.upsertCloudTodo(todo);
+      }
+
+      print('Firestore 데이터 가져오기 성공!');
+    } catch (e) {
+      print('Firestore 데이터 가져오기 실패: $e');
+      print('기존 SQLite 데이터를 사용합니다.');
+    }
+
+    // 3. SQLite에서 목록 불러오기
+    await loadTodos();
   }
 
   Future<void> loadTodos() async {

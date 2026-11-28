@@ -76,6 +76,29 @@ class DatabaseHelper {
     return maps.map((map) => Todo.fromMap(map)).toList();
   }
 
+  // Firestore에서 가져온 할 일 저장 또는 갱신
+  Future<void> upsertCloudTodo(Todo todo) async {
+    final db = await database;
+
+    final existing = await db.query(
+      'todos',
+      where: 'cloudId = ?',
+      whereArgs: [todo.cloudId],
+    );
+
+    if (existing.isEmpty) {
+      // 기존에 없는 할 일이면 추가
+      await db.insert('todos', todo.toMap());
+    } else {
+      // 이미 존재하면 내용 갱신
+      await db.update(
+        'todos',
+        {'title': todo.title, 'isCompleted': todo.isCompleted ? 1 : 0},
+        where: 'cloudId = ?',
+        whereArgs: [todo.cloudId],
+      );
+    }
+  }
   // 할 일 수정
   Future<int> updateTodo(Todo todo) async {
     final db = await database;
