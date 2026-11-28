@@ -1,4 +1,6 @@
+
 import 'package:material_ui/material_ui.dart';
+import 'todo.dart';
 
 void main() {
   runApp(const TaskFlowApp());
@@ -29,14 +31,34 @@ class TodoPage extends StatefulWidget {
 }
 
 class _TodoPageState extends State<TodoPage> {
-  final List<String> todos = ['Flutter 공부하기', '과제 제출하기', '운동하기'];
+  final List<Todo> todos = [
+    Todo(title: 'Flutter 공부하기'),
+    Todo(title: '과제 제출하기'),
+    Todo(title: '운동하기'),
+  ];
 
+  // 할 일 추가
   void addTodo(String title) {
     setState(() {
-      todos.add(title);
+      todos.add(Todo(title: title));
     });
   }
 
+  // 완료 상태 변경
+  void toggleTodo(int index) {
+    setState(() {
+      todos[index].isCompleted = !todos[index].isCompleted;
+    });
+  }
+
+  // 할 일 삭제
+  void deleteTodo(int index) {
+    setState(() {
+      todos.removeAt(index);
+    });
+  }
+
+  // 할 일 입력창
   void showAddDialog() {
     String inputText = '';
 
@@ -90,10 +112,8 @@ class _TodoPageState extends State<TodoPage> {
           'TaskFlow',
           style: TextStyle(fontWeight: FontWeight.bold),
         ),
-        actions: [
-          IconButton(onPressed: () {}, icon: const Icon(Icons.settings)),
-        ],
       ),
+
       body: Padding(
         padding: const EdgeInsets.all(20),
         child: Column(
@@ -103,28 +123,57 @@ class _TodoPageState extends State<TodoPage> {
               '오늘의 할 일',
               style: TextStyle(fontSize: 26, fontWeight: FontWeight.bold),
             ),
+
             const SizedBox(height: 8),
+
             const Text(
               '하나씩 완료해 봅시다!',
               style: TextStyle(color: Colors.grey, fontSize: 16),
             ),
+
             const SizedBox(height: 24),
+
             const Text(
               '할 일 목록',
               style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
             ),
+
             const SizedBox(height: 12),
+
             Expanded(
               child: ListView.builder(
                 itemCount: todos.length,
                 itemBuilder: (context, index) {
-                  return TodoItem(title: todos[index]);
+                  final todo = todos[index];
+
+                  return Dismissible(
+                    key: ObjectKey(todo),
+                    direction: DismissDirection.endToStart,
+                    background: Container(
+                      margin: const EdgeInsets.only(bottom: 10),
+                      alignment: Alignment.centerRight,
+                      padding: const EdgeInsets.only(right: 20),
+                      decoration: BoxDecoration(
+                        color: Colors.red,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: const Icon(Icons.delete, color: Colors.white),
+                    ),
+                    onDismissed: (direction) {
+                      deleteTodo(index);
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(content: Text('할 일이 삭제되었습니다.')),
+                      );
+                    },
+                    child: TodoItem(todo: todo, onTap: () => toggleTodo(index)),
+                  );
                 },
               ),
             ),
           ],
         ),
       ),
+
       floatingActionButton: FloatingActionButton(
         onPressed: showAddDialog,
         child: const Icon(Icons.add),
@@ -134,17 +183,35 @@ class _TodoPageState extends State<TodoPage> {
 }
 
 class TodoItem extends StatelessWidget {
-  final String title;
+  final Todo todo;
+  final VoidCallback onTap;
 
-  const TodoItem({super.key, required this.title});
+  const TodoItem({super.key, required this.todo, required this.onTap});
 
   @override
   Widget build(BuildContext context) {
     return Card(
       margin: const EdgeInsets.only(bottom: 10),
       child: ListTile(
-        leading: const Icon(Icons.radio_button_unchecked, color: Colors.indigo),
-        title: Text(title),
+        leading: IconButton(
+          onPressed: onTap,
+          icon: Icon(
+            todo.isCompleted
+                ? Icons.check_circle
+                : Icons.radio_button_unchecked,
+            color: todo.isCompleted ? Colors.green : Colors.indigo,
+          ),
+        ),
+        title: Text(
+          todo.title,
+          style: TextStyle(
+            decoration: todo.isCompleted
+                ? TextDecoration.lineThrough
+                : TextDecoration.none,
+            color: todo.isCompleted ? Colors.grey : null,
+          ),
+        ),
+        onTap: onTap,
       ),
     );
   }
