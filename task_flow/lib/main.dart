@@ -6,6 +6,7 @@ import 'firebase_options.dart';
 
 import 'todo.dart';
 import 'database_helper.dart';
+import 'firestore_service.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -58,10 +59,28 @@ class _TodoPageState extends State<TodoPage> {
 
   // 할 일 추가
   Future<void> addTodo(String title) async {
+    // 1. SQLite에 먼저 저장
     final todo = Todo(title: title);
 
-    await DatabaseHelper.instance.insertTodo(todo);
+    final localId = await DatabaseHelper.instance.insertTodo(todo);
 
+    // 2. Firestore에 저장
+    try {
+      final cloudId = await FirestoreService().addTodo(todo);
+
+      // 3. Firestore 문서 ID를 SQLite에도 저장
+      final updatedTodo = Todo(id: localId, title: title, cloudId: cloudId);
+
+      await DatabaseHelper.instance.updateTodo(updatedTodo);
+
+      print('Firestore 동기화 성공!');
+      print('Cloud ID: $cloudId');
+    } catch (e) {
+      print('Firestore 저장 실패: $e');
+      print('SQLite에는 정상적으로 저장되어 있습니다.');
+    }
+
+    // 4. 화면 갱신
     await loadTodos();
   }
 

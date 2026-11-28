@@ -28,8 +28,13 @@ class DatabaseHelper {
 
     return await openDatabase(
       path,
-      version: 1,
+      version: 2,
       onCreate: _createDB,
+      onUpgrade: (db, oldVersion, newVersion) async {
+        if (oldVersion < 2) {
+          await db.execute('ALTER TABLE todos ADD COLUMN cloudId TEXT');
+        }
+      },
     );
   }
 
@@ -42,7 +47,8 @@ class DatabaseHelper {
       CREATE TABLE todos (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         title TEXT NOT NULL,
-        isCompleted INTEGER NOT NULL DEFAULT 0
+        isCompleted INTEGER NOT NULL DEFAULT 0,
+        cloudId TEXT
       )
     ''');
   }

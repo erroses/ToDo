@@ -1,3 +1,4 @@
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 class FirestoreTest {
@@ -9,6 +10,8 @@ class FirestoreTest {
       'message': 'Hello TaskFlow!',
       'createdAt': FieldValue.serverTimestamp(),
     });
+
+    print('Firestore 데이터 저장 성공!');
   }
 
   // 테스트 데이터 읽기
