@@ -30,7 +30,11 @@ class TodoPage extends StatefulWidget {
   State<TodoPage> createState() => _TodoPageState();
 }
 
+enum TodoFilter { all, incomplete, completed }
+
 class _TodoPageState extends State<TodoPage> {
+  TodoFilter currentFilter = TodoFilter.all;
+
   final List<Todo> todos = [
     Todo(title: 'Flutter 공부하기'),
     Todo(title: '과제 제출하기'),
@@ -140,11 +144,48 @@ class _TodoPageState extends State<TodoPage> {
 
             const SizedBox(height: 12),
 
+            Wrap(
+              spacing: 8,
+              children: [
+                ChoiceChip(
+                  label: const Text('전체'),
+                  selected: currentFilter == TodoFilter.all,
+                  onSelected: (selected) {
+                    setState(() {
+                      currentFilter = TodoFilter.all;
+                    });
+                  },
+                ),
+
+                ChoiceChip(
+                  label: const Text('미완료'),
+                  selected: currentFilter == TodoFilter.incomplete,
+                  onSelected: (selected) {
+                    setState(() {
+                      currentFilter = TodoFilter.incomplete;
+                    });
+                  },
+                ),
+
+                ChoiceChip(
+                  label: const Text('완료'),
+                  selected: currentFilter == TodoFilter.completed,
+                  onSelected: (selected) {
+                    setState(() {
+                      currentFilter = TodoFilter.completed;
+                    });
+                  },
+                ),
+              ],
+            ),
+
+            const SizedBox(height: 12),
+
             Expanded(
               child: ListView.builder(
-                itemCount: todos.length,
+                itemCount: filteredTodos.length,
                 itemBuilder: (context, index) {
-                  final todo = todos[index];
+                  final todo = filteredTodos[index];
 
                   return Dismissible(
                     key: ObjectKey(todo),
@@ -179,6 +220,19 @@ class _TodoPageState extends State<TodoPage> {
         child: const Icon(Icons.add),
       ),
     );
+  }
+
+  List<Todo> get filteredTodos {
+    switch (currentFilter) {
+      case TodoFilter.all:
+        return todos;
+
+      case TodoFilter.incomplete:
+        return todos.where((todo) => !todo.isCompleted).toList();
+
+      case TodoFilter.completed:
+        return todos.where((todo) => todo.isCompleted).toList();
+    }
   }
 }
 
