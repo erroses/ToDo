@@ -1,6 +1,7 @@
-
 import 'package:material_ui/material_ui.dart';
+
 import 'todo.dart';
+import 'database_helper.dart';
 
 void main() {
   runApp(const TaskFlowApp());
@@ -35,31 +36,35 @@ enum TodoFilter { all, incomplete, completed }
 class _TodoPageState extends State<TodoPage> {
   TodoFilter currentFilter = TodoFilter.all;
 
-  final List<Todo> todos = [
-    Todo(title: 'Flutter 공부하기'),
-    Todo(title: '과제 제출하기'),
-    Todo(title: '운동하기'),
-  ];
+  final List<Todo> todos = [];
 
   // 할 일 추가
-  void addTodo(String title) {
-    setState(() {
-      todos.add(Todo(title: title));
-    });
+  Future<void> addTodo(String title) async {
+    final todo = Todo(title: title);
+
+    await DatabaseHelper.instance.insertTodo(todo);
+
+    await loadTodos();
   }
 
   // 완료 상태 변경
-  void toggleTodo(int index) {
+  Future<void> toggleTodo(Todo todo) async {
     setState(() {
-      todos[index].isCompleted = !todos[index].isCompleted;
+      todo.isCompleted = !todo.isCompleted;
     });
+
+    await DatabaseHelper.instance.updateTodo(todo);
   }
 
   // 할 일 삭제
-  void deleteTodo(int index) {
+  Future<void> deleteTodo(Todo todo) async {
     setState(() {
-      todos.removeAt(index);
+      todos.remove(todo);
     });
+
+    if (todo.id != null) {
+      await DatabaseHelper.instance.deleteTodo(todo.id!);
+    }
   }
 
   // 할 일 입력창
@@ -200,13 +205,16 @@ class _TodoPageState extends State<TodoPage> {
                       ),
                       child: const Icon(Icons.delete, color: Colors.white),
                     ),
-                    onDismissed: (direction) {
-                      deleteTodo(index);
+                    onDismissed: (direction) async {
+                      await deleteTodo(todo);
+
+                      if (!mounted) return;
+                      
                       ScaffoldMessenger.of(context).showSnackBar(
                         const SnackBar(content: Text('할 일이 삭제되었습니다.')),
                       );
                     },
-                    child: TodoItem(todo: todo, onTap: () => toggleTodo(index)),
+                    child: TodoItem(todo: todo, onTap: () => toggleTodo(todo)),
                   );
                 },
               ),
@@ -233,6 +241,24 @@ class _TodoPageState extends State<TodoPage> {
       case TodoFilter.completed:
         return todos.where((todo) => todo.isCompleted).toList();
     }
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    loadTodos();
+  }
+
+  Future<void> loadTodos() async {
+    final loadedTodos = await DatabaseHelper.instance.getTodos();
+
+    if (!mounted) return;
+
+    setState(() {
+      todos
+        ..clear()
+        ..addAll(loadedTodos);
+    });
   }
 }
 
