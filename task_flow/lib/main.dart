@@ -310,21 +310,42 @@ class _TodoPageState extends State<TodoPage> {
       // 1. Firestore 데이터 가져오기
       final cloudTodos = await FirestoreService().getTodos();
 
-      // 2. SQLite에 반영
+      // 2. Firestore 데이터를 SQLite에 반영
       for (final todo in cloudTodos) {
         await DatabaseHelper.instance.upsertCloudTodo(todo);
       }
 
-      print('Firestore 데이터 가져오기 성공!');
+      // 3. SQLite의 모든 할 일 가져오기
+      final localTodos = await DatabaseHelper.instance.getTodos();
+
+      // 4. cloudId가 없는 할 일만 Firestore에 업로드
+      for (final todo in localTodos) {
+        if (todo.cloudId == null) {
+          final cloudId = await FirestoreService().addTodo(todo);
+
+          // 5. 발급받은 문서 ID를 SQLite에 저장
+          final updatedTodo = Todo(
+            id: todo.id,
+            title: todo.title,
+            isCompleted: todo.isCompleted,
+            cloudId: cloudId,
+          );
+
+          await DatabaseHelper.instance.updateTodo(updatedTodo);
+
+          print('기존 할 일 업로드 성공: ${todo.title}');
+          print('Cloud ID: $cloudId');
+        }
+      }
+
+      print('전체 동기화 완료!');
     } catch (e) {
-      print('Firestore 데이터 가져오기 실패: $e');
-      print('기존 SQLite 데이터를 사용합니다.');
+      print('동기화 실패: $e');
     }
 
-    // 3. SQLite에서 목록 불러오기
+    // 6. SQLite에서 목록 갱신
     await loadTodos();
   }
-
   Future<void> loadTodos() async {
     final loadedTodos = await DatabaseHelper.instance.getTodos();
 
