@@ -90,8 +90,17 @@ class _TodoPageState extends State<TodoPage> {
       todo.isCompleted = !todo.isCompleted;
     });
 
+    // SQLite 업데이트
     await DatabaseHelper.instance.updateTodo(todo);
-  }
+
+    // Firestore 업데이트
+    try {
+      await FirestoreService().updateTodo(todo);
+      print('Firestore 완료 상태 동기화 성공!');
+    } catch (e) {
+      print('Firestore 완료 상태 동기화 실패: $e');
+    }
+}
 
   // 할 일 삭제
   Future<void> deleteTodo(Todo todo) async {
