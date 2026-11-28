@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 
 import 'firebase_options.dart';
 
@@ -11,8 +12,16 @@ Future<void> main() async {
 
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
 
-  print('Firebase 초기화 성공!');
-  
+  try {
+    final credential = await FirebaseAuth.instance.signInAnonymously();
+
+    print('익명 로그인 성공!');
+    print('UID: ${credential.user?.uid}');
+  } on FirebaseAuthException catch (e) {
+    print('로그인 실패: ${e.code}');
+    print('오류 내용: ${e.message}');
+  }
+
   runApp(const TaskFlowApp());
 }
 
