@@ -28,11 +28,23 @@ class DatabaseHelper {
 
     return await openDatabase(
       path,
-      version: 2,
+      version: 3,
       onCreate: _createDB,
       onUpgrade: (db, oldVersion, newVersion) async {
         if (oldVersion < 2) {
           await db.execute('ALTER TABLE todos ADD COLUMN cloudId TEXT');
+        }
+
+        if (oldVersion < 3) {
+          await db.execute(
+            'ALTER TABLE todos ADD COLUMN isSynced INTEGER NOT NULL DEFAULT 0',
+          );
+
+          await db.execute('''
+            UPDATE todos
+            SET isSynced = 1
+            WHERE cloudId IS NOT NULL
+          ''');
         }
       },
     );
@@ -48,7 +60,8 @@ class DatabaseHelper {
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         title TEXT NOT NULL,
         isCompleted INTEGER NOT NULL DEFAULT 0,
-        cloudId TEXT
+        cloudId TEXT,
+        isSynced INTEGER NOT NULL DEFAULT 0
       )
     ''');
   }
@@ -80,6 +93,7 @@ class DatabaseHelper {
   Future<void> upsertCloudTodo(Todo todo) async {
     final db = await database;
 
+    // Firestore 문서 ID로 기존 데이터 검색
     final existing = await db.query(
       'todos',
       where: 'cloudId = ?',
@@ -87,18 +101,23 @@ class DatabaseHelper {
     );
 
     if (existing.isEmpty) {
-      // 기존에 없는 할 일이면 추가
+      // 기존 데이터가 없으면 새로 추가
       await db.insert('todos', todo.toMap());
     } else {
-      // 이미 존재하면 내용 갱신
+      // 기존 데이터가 있으면 내용 갱신
       await db.update(
         'todos',
-        {'title': todo.title, 'isCompleted': todo.isCompleted ? 1 : 0},
+        {
+          'title': todo.title,
+          'isCompleted': todo.isCompleted ? 1 : 0,
+          'isSynced': 1,
+        },
         where: 'cloudId = ?',
         whereArgs: [todo.cloudId],
       );
     }
   }
+  
   // 할 일 수정
   Future<int> updateTodo(Todo todo) async {
     final db = await database;
@@ -120,5 +139,28 @@ class DatabaseHelper {
       where: 'id = ?',
       whereArgs: [id],
     );
+  }
+
+  Future<void> updateSyncStatus(int id, bool isSynced) async {
+    final db = await database;
+
+    await db.update(
+      'todos',
+      {'isSynced': isSynced ? 1 : 0},
+      where: 'id = ?',
+      whereArgs: [id],
+    );
+  }
+
+  Future<List<Todo>> getUnsyncedTodos() async {
+    final db = await database;
+
+    final result = await db.query(
+      'todos',
+      where: 'isSynced = ?',
+      whereArgs: [0],
+    );
+
+    return result.map((map) => Todo.fromMap(map)).toList();
   }
 }

@@ -57,31 +57,22 @@ class _TodoPageState extends State<TodoPage> {
 
   final List<Todo> todos = [];
 
+  bool isSyncing = false;
+
   // 할 일 추가
   Future<void> addTodo(String title) async {
     // 1. SQLite에 먼저 저장
     final todo = Todo(title: title);
 
-    final localId = await DatabaseHelper.instance.insertTodo(todo);
+    await DatabaseHelper.instance.insertTodo(todo);
 
-    // 2. Firestore에 저장
-    try {
-      final cloudId = await FirestoreService().addTodo(todo);
-
-      // 3. Firestore 문서 ID를 SQLite에도 저장
-      final updatedTodo = Todo(id: localId, title: title, cloudId: cloudId);
-
-      await DatabaseHelper.instance.updateTodo(updatedTodo);
-
-      print('Firestore 동기화 성공!');
-      print('Cloud ID: $cloudId');
-    } catch (e) {
-      print('Firestore 저장 실패: $e');
-      print('SQLite에는 정상적으로 저장되어 있습니다.');
-    }
-
-    // 4. 화면 갱신
+    // 2. 즉시 화면 갱신
     await loadTodos();
+
+    print('SQLite 저장 성공!');
+
+    // 3. 백그라운드에서 Firestore 동기화 시도
+    syncPendingTodos();
   }
 
   // 완료 상태 변경
@@ -100,7 +91,7 @@ class _TodoPageState extends State<TodoPage> {
     } catch (e) {
       print('Firestore 완료 상태 동기화 실패: $e');
     }
-}
+  }
 
   // 할 일 삭제
   Future<void> deleteTodo(Todo todo) async {
@@ -169,6 +160,33 @@ class _TodoPageState extends State<TodoPage> {
     );
   }
 
+  Future<void> syncPendingTodos() async {
+    // 이미 동기화 중이면 실행하지 않음
+    if (isSyncing) return;
+
+    isSyncing = true;
+
+    try {
+      final unsyncedTodos = await DatabaseHelper.instance.getUnsyncedTodos();
+
+      for (final todo in unsyncedTodos) {
+        try {
+          await FirestoreService().syncTodo(todo);
+
+          if (todo.id != null) {
+            await DatabaseHelper.instance.updateTodo(todo);
+            await DatabaseHelper.instance.updateSyncStatus(todo.id!, true);
+          }
+
+          print('동기화 성공: ${todo.title}');
+        } catch (e) {
+          print('동기화 실패: ${todo.title} / $e');
+        }
+      }
+    } finally {
+      isSyncing = false;
+    }
+  }
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -265,7 +283,7 @@ class _TodoPageState extends State<TodoPage> {
                       await deleteTodo(todo);
 
                       if (!mounted) return;
-                      
+
                       ScaffoldMessenger.of(context).showSnackBar(
                         const SnackBar(content: Text('할 일이 삭제되었습니다.')),
                       );
@@ -306,46 +324,29 @@ class _TodoPageState extends State<TodoPage> {
   }
 
   Future<void> initializeTodos() async {
+    // 1. SQLite 데이터를 먼저 화면에 표시
+    await loadTodos();
+
+    // 2. 동기화 대기 데이터 먼저 업로드
+    await syncPendingTodos();
+
+    // 3. Firestore에서 데이터 가져오기
     try {
-      // 1. Firestore 데이터 가져오기
       final cloudTodos = await FirestoreService().getTodos();
 
-      // 2. Firestore 데이터를 SQLite에 반영
       for (final todo in cloudTodos) {
         await DatabaseHelper.instance.upsertCloudTodo(todo);
       }
 
-      // 3. SQLite의 모든 할 일 가져오기
-      final localTodos = await DatabaseHelper.instance.getTodos();
-
-      // 4. cloudId가 없는 할 일만 Firestore에 업로드
-      for (final todo in localTodos) {
-        if (todo.cloudId == null) {
-          final cloudId = await FirestoreService().addTodo(todo);
-
-          // 5. 발급받은 문서 ID를 SQLite에 저장
-          final updatedTodo = Todo(
-            id: todo.id,
-            title: todo.title,
-            isCompleted: todo.isCompleted,
-            cloudId: cloudId,
-          );
-
-          await DatabaseHelper.instance.updateTodo(updatedTodo);
-
-          print('기존 할 일 업로드 성공: ${todo.title}');
-          print('Cloud ID: $cloudId');
-        }
-      }
-
-      print('전체 동기화 완료!');
+      print('Firestore 다운로드 완료!');
     } catch (e) {
-      print('동기화 실패: $e');
+      print('Firestore 다운로드 실패: $e');
     }
 
-    // 6. SQLite에서 목록 갱신
+    // 4. 최종 화면 갱신
     await loadTodos();
   }
+  
   Future<void> loadTodos() async {
     final loadedTodos = await DatabaseHelper.instance.getTodos();
 

@@ -4,12 +4,14 @@ class Todo {
   String title;
   bool isCompleted;
   String? cloudId;
+  bool isSynced;
 
   Todo({
     this.id,
     required this.title,
     this.isCompleted = false,
     this.cloudId,
+    this.isSynced = false,
   });
 
   Map<String, dynamic> toMap() {
@@ -18,6 +20,7 @@ class Todo {
       'title': title,
       'isCompleted': isCompleted ? 1 : 0,
       'cloudId': cloudId,
+      'isSynced': isSynced ? 1 : 0,
     };
   }
 
@@ -27,6 +30,7 @@ class Todo {
       title: map['title'],
       isCompleted: map['isCompleted'] == 1,
       cloudId: map['cloudId'],
+      isSynced: map['isSynced'] == 1,
     );
   }
 }

@@ -60,4 +60,27 @@ class FirestoreService {
       );
     }).toList();
   }
+
+  
+Future<void> syncTodo(Todo todo) async {
+    if (todo.cloudId != null) {
+      await updateTodo(todo);
+      return;
+    }
+
+    if (todo.id == null) {
+      throw StateError('SQLite ID가 없습니다.');
+    }
+
+    final cloudId = 'local_${todo.id}';
+
+    await _todosCollection.doc(cloudId).set({
+      'title': todo.title,
+      'isCompleted': todo.isCompleted,
+      'createdAt': FieldValue.serverTimestamp(),
+    }, SetOptions(merge: true));
+
+    todo.cloudId = cloudId;
+  }
+
 }
