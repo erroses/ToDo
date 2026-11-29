@@ -159,7 +159,6 @@ class _TodoPageState extends State<TodoPage> {
   }
 
   Future<void> syncPendingTodos() async {
-    // 이미 동기화 중이면 실행하지 않음
     if (isSyncing) return;
 
     isSyncing = true;
@@ -169,14 +168,27 @@ class _TodoPageState extends State<TodoPage> {
 
       for (final todo in unsyncedTodos) {
         try {
+          if (todo.isDeleted) {
+            // Firebase에서 삭제
+            if (todo.cloudId != null) {
+              await FirestoreService().deleteTodo(todo);
+            }
+
+            // Firebase 삭제 성공 후 SQLite에서도 실제 삭제
+            await DatabaseHelper.instance.removeTodoPermanently(todo.id!);
+
+            print('삭제 동기화 성공: ${todo.title}');
+          } else {
+            // 일반 할 일 동기화
           await FirestoreService().syncTodo(todo);
 
           if (todo.id != null) {
             await DatabaseHelper.instance.updateTodo(todo);
-            await DatabaseHelper.instance.updateSyncStatus(todo.id!, true);
+              await DatabaseHelper.instance.updateSyncStatus(todo.id!, true);
           }
 
           print('동기화 성공: ${todo.title}');
+          }
         } catch (e) {
           print('동기화 실패: ${todo.title} / $e');
         }
@@ -185,6 +197,7 @@ class _TodoPageState extends State<TodoPage> {
       isSyncing = false;
     }
   }
+  
   @override
   Widget build(BuildContext context) {
     return Scaffold(

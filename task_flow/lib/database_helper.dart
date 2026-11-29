@@ -28,7 +28,7 @@ class DatabaseHelper {
 
     return await openDatabase(
       path,
-      version: 3,
+      version: 4,
       onCreate: _createDB,
       onUpgrade: (db, oldVersion, newVersion) async {
         if (oldVersion < 2) {
@@ -45,6 +45,12 @@ class DatabaseHelper {
             SET isSynced = 1
             WHERE cloudId IS NOT NULL
           ''');
+        }
+
+        if (oldVersion < 4) {
+          await db.execute(
+            'ALTER TABLE todos ADD COLUMN isDeleted INTEGER NOT NULL DEFAULT 0',
+          );
         }
       },
     );
@@ -81,19 +87,19 @@ class DatabaseHelper {
   Future<List<Todo>> getTodos() async {
     final db = await database;
 
-    final maps = await db.query(
+    final result = await db.query(
       'todos',
-      orderBy: 'id DESC',
+      where: 'isDeleted = ?',
+      whereArgs: [0],
     );
 
-    return maps.map((map) => Todo.fromMap(map)).toList();
+    return result.map((map) => Todo.fromMap(map)).toList();
   }
 
   // Firestore에서 가져온 할 일 저장 또는 갱신
-  Future<void> upsertCloudTodo(Todo todo) async {
+Future<void> upsertCloudTodo(Todo todo) async {
     final db = await database;
 
-    // Firestore 문서 ID로 기존 데이터 검색
     final existing = await db.query(
       'todos',
       where: 'cloudId = ?',
@@ -101,10 +107,20 @@ class DatabaseHelper {
     );
 
     if (existing.isEmpty) {
-      // 기존 데이터가 없으면 새로 추가
-      await db.insert('todos', todo.toMap());
+      // 새로운 클라우드 데이터 저장
+      final cloudTodo = todo.toMap();
+      cloudTodo['isSynced'] = 1;
+
+      await db.insert('todos', cloudTodo);
     } else {
-      // 기존 데이터가 있으면 내용 갱신
+      final localTodo = existing.first;
+
+      // 로컬에서 삭제 또는 수정 대기 중이면 덮어쓰지 않음
+      if (localTodo['isDeleted'] == 1 || localTodo['isSynced'] == 0) {
+        return;
+      }
+
+      // 기존 데이터 갱신
       await db.update(
         'todos',
         {
@@ -117,7 +133,7 @@ class DatabaseHelper {
       );
     }
   }
-  
+
   // 할 일 수정
   Future<int> updateTodo(Todo todo) async {
     final db = await database;
@@ -134,8 +150,9 @@ class DatabaseHelper {
   Future<int> deleteTodo(int id) async {
     final db = await database;
 
-    return await db.delete(
+    return await db.update(
       'todos',
+      {'isDeleted': 1, 'isSynced': 0},
       where: 'id = ?',
       whereArgs: [id],
     );
@@ -150,6 +167,12 @@ class DatabaseHelper {
       where: 'id = ?',
       whereArgs: [id],
     );
+  }
+
+  Future<int> removeTodoPermanently(int id) async {
+    final db = await database;
+
+    return await db.delete('todos', where: 'id = ?', whereArgs: [id]);
   }
 
   Future<List<Todo>> getUnsyncedTodos() async {
