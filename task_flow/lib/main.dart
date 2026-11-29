@@ -77,20 +77,18 @@ class _TodoPageState extends State<TodoPage> {
 
   // 완료 상태 변경
   Future<void> toggleTodo(Todo todo) async {
+    // 1. 화면 상태 변경
     setState(() {
       todo.isCompleted = !todo.isCompleted;
     });
 
-    // SQLite 업데이트
+    // 2. SQLite에 저장하고 동기화 대기 상태로 변경
+    todo.isSynced = false;
+
     await DatabaseHelper.instance.updateTodo(todo);
 
-    // Firestore 업데이트
-    try {
-      await FirestoreService().updateTodo(todo);
-      print('Firestore 완료 상태 동기화 성공!');
-    } catch (e) {
-      print('Firestore 완료 상태 동기화 실패: $e');
-    }
+    // 3. Firebase 동기화 시도
+    await syncPendingTodos();
   }
 
   // 할 일 삭제
@@ -346,7 +344,7 @@ class _TodoPageState extends State<TodoPage> {
     // 4. 최종 화면 갱신
     await loadTodos();
   }
-  
+
   Future<void> loadTodos() async {
     final loadedTodos = await DatabaseHelper.instance.getTodos();
 
