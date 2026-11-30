@@ -7,6 +7,7 @@ import 'firebase_options.dart';
 import 'todo.dart';
 import 'database_helper.dart';
 import 'firestore_service.dart';
+import 'ocr_service.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -56,6 +57,7 @@ class _TodoPageState extends State<TodoPage> {
   TodoFilter currentFilter = TodoFilter.all;
 
   final List<Todo> todos = [];
+  final OcrService ocrService = OcrService();
 
   bool isSyncing = false;
 
@@ -198,6 +200,27 @@ class _TodoPageState extends State<TodoPage> {
     }
   }
   
+  Future<void> testOcr() async {
+    final text = await ocrService.pickImageAndRecognizeText();
+
+    if (!mounted || text == null) return;
+
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('OCR 인식 결과'),
+        content: SingleChildScrollView(
+          child: Text(text.isEmpty ? '인식된 글자가 없습니다.' : text),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('닫기'),
+          ),
+        ],
+      ),
+    );
+  }
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -230,6 +253,15 @@ class _TodoPageState extends State<TodoPage> {
             const Text(
               '할 일 목록',
               style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+            ),
+
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton.icon(
+                onPressed: testOcr,
+                icon: const Icon(Icons.document_scanner),
+                label: const Text('사진에서 할 일 가져오기'),
+              ),
             ),
 
             const SizedBox(height: 12),
