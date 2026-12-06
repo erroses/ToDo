@@ -159,7 +159,7 @@ Future<void> upsertCloudTodo(Todo todo) async {
       todo.toMap(),
       where: 'id = ?',
       whereArgs: [todo.id],
-    );
+    );  
   }
 
   // 할 일 삭제

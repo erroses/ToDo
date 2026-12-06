@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+
 import 'firebase_options.dart';
 
 import 'todo.dart';
@@ -62,6 +63,7 @@ class _TodoPageState extends State<TodoPage> {
   final OcrService ocrService = OcrService();
 
   bool isSyncing = false;
+  bool isSyncRequested = false;
 
   // 할 일 추가
   Future<void> addTodo(String title) async {
@@ -163,7 +165,10 @@ class _TodoPageState extends State<TodoPage> {
   }
 
   Future<void> syncPendingTodos() async {
-    if (isSyncing) return;
+    if (isSyncing) {
+      isSyncRequested = true;
+      return;
+    }
 
     isSyncing = true;
 
@@ -184,14 +189,14 @@ class _TodoPageState extends State<TodoPage> {
             print('삭제 동기화 성공: ${todo.title}');
           } else {
             // 일반 할 일 동기화
-          await FirestoreService().syncTodo(todo);
+            await FirestoreService().syncTodo(todo);
 
-          if (todo.id != null) {
-            await DatabaseHelper.instance.updateTodo(todo);
+            if (todo.id != null) {
+              await DatabaseHelper.instance.updateTodo(todo);
               await DatabaseHelper.instance.updateSyncStatus(todo.id!, true);
-          }
+            }
 
-          print('동기화 성공: ${todo.title}');
+            print('동기화 성공: ${todo.title}');
           }
         } catch (e) {
           print('동기화 실패: ${todo.title} / $e');
@@ -199,9 +204,14 @@ class _TodoPageState extends State<TodoPage> {
       }
     } finally {
       isSyncing = false;
+
+      if (isSyncRequested) {
+        isSyncRequested = false;
+        await syncPendingTodos();
+      }
     }
   }
-  
+
   Future<void> testOcr() async {
     final text = await ocrService.pickImageAndRecognizeText();
 
