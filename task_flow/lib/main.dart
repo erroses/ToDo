@@ -166,13 +166,14 @@ class _TodoPageState extends State<TodoPage> {
     );
   }
 
-  Future<void> syncPendingTodos() async {
+  Future<bool> syncPendingTodos() async {
     if (isSyncing) {
       isSyncRequested = true;
-      return;
+      return false;
     }
 
     isSyncing = true;
+    bool isSuccess = true;
 
     try {
       final unsyncedTodos = await DatabaseHelper.instance.getUnsyncedTodos();
@@ -214,6 +215,7 @@ class _TodoPageState extends State<TodoPage> {
             }
           }
         } catch (e) {
+          isSuccess = false;
           print('동기화 실패: ${todo.title} / $e');
         }
       }
@@ -225,10 +227,11 @@ class _TodoPageState extends State<TodoPage> {
         await syncPendingTodos();
       }
     }
+
+    return isSuccess;
   }
 
-  
-Future<void> testOcr() async {
+  Future<void> testOcr() async {
     final text = await ocrService.pickImageAndRecognizeText();
 
     if (!mounted || text == null) return;
@@ -280,7 +283,6 @@ Future<void> testOcr() async {
       ),
     );
   }
-
 
   @override
   Widget build(BuildContext context) {
@@ -466,7 +468,7 @@ Future<void> testOcr() async {
 
   Future<void> syncAllTodos() async {
     // 1. 로컬 데이터 업로드
-    await syncPendingTodos();
+    final uploadSuccess = await syncPendingTodos();
 
     // 2. Firebase 데이터 다운로드
     try {
@@ -481,9 +483,17 @@ Future<void> testOcr() async {
 
       if (!mounted) return;
 
-      ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text('동기화가 완료되었습니다.')));
+      // 4. 동기화 결과 표시
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            uploadSuccess ? '동기화가 완료되었습니다.' : '일부 데이터의 동기화에 실패했습니다.',
+          ),
+        ),
+      );
     } catch (e) {
+      print('클라우드 동기화 실패: $e');
+      
       if (!mounted) return;
 
       ScaffoldMessenger.of(context)
