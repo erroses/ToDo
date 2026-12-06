@@ -407,7 +407,15 @@ class _TodoPageState extends State<TodoPage> {
                         const SnackBar(content: Text('할 일이 삭제되었습니다.')),
                       );
                     },
-                    child: TodoItem(todo: todo, onTap: () => toggleTodo(todo)),
+                    child: TodoItem(
+                      todo: todo,
+                      onTap: () {
+                        toggleTodo(todo);
+                      },
+                      onDelete: () {
+                        deleteTodo(todo);
+                      },
+                    ),
                   );
                 },
               ),
@@ -493,7 +501,7 @@ class _TodoPageState extends State<TodoPage> {
       );
     } catch (e) {
       print('클라우드 동기화 실패: $e');
-      
+
       if (!mounted) return;
 
       ScaffoldMessenger.of(context)
@@ -517,8 +525,47 @@ class _TodoPageState extends State<TodoPage> {
 class TodoItem extends StatelessWidget {
   final Todo todo;
   final VoidCallback onTap;
+  final VoidCallback onDelete;
 
-  const TodoItem({super.key, required this.todo, required this.onTap});
+  const TodoItem({
+    super.key,
+    required this.todo,
+    required this.onTap,
+    required this.onDelete,
+  });
+
+  void showEditDialog(BuildContext context) {
+    final controller = TextEditingController(text: todo.title);
+
+    showDialog(
+      context: context,
+      builder: (context) {
+        return AlertDialog(
+          title: const Text('할 일 수정'),
+          content: TextField(
+            controller: controller,
+            autofocus: true,
+            decoration: const InputDecoration(hintText: '할 일 제목을 입력하세요'),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () {
+                Navigator.pop(context);
+              },
+              child: const Text('취소'),
+            ),
+            TextButton(
+              onPressed: () {
+                // 다음 단계에서 저장 기능 연결
+                Navigator.pop(context);
+              },
+              child: const Text('저장'),
+            ),
+          ],
+        );
+      },
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -544,6 +591,35 @@ class TodoItem extends StatelessWidget {
           ),
         ),
         onTap: onTap,
+
+        onLongPress: () {
+          showModalBottomSheet(
+            context: context,
+            builder: (context) {
+              return Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  ListTile(
+                    leading: const Icon(Icons.edit),
+                    title: const Text('수정하기'),
+                    onTap: () {
+                      Navigator.pop(context);
+                      showEditDialog(context);
+                    },
+                  ),
+                  ListTile(
+                    leading: const Icon(Icons.delete, color: Colors.red),
+                    title: const Text('삭제하기'),
+                    onTap: () {
+                      Navigator.pop(context);
+                      onDelete();
+                    },
+                  ),
+                ],
+              );
+            },
+          );
+        },
       ),
     );
   }
