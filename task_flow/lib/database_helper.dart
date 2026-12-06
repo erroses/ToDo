@@ -113,7 +113,7 @@ class DatabaseHelper {
   }
 
   // Firestore에서 가져온 할 일 저장 또는 갱신
-Future<void> upsertCloudTodo(Todo todo) async {
+  Future<void> upsertCloudTodo(Todo todo) async {
     final db = await database;
 
     final existing = await db.query(
@@ -172,6 +172,23 @@ Future<void> upsertCloudTodo(Todo todo) async {
       where: 'id = ?',
       whereArgs: [id],
     );
+  }
+
+  Future<Todo?> getTodoById(int id) async {
+    final db = await database;
+
+    final result = await db.query(
+      'todos',
+      where: 'id = ?',
+      whereArgs: [id],
+      limit: 1,
+    );
+
+    if (result.isEmpty) {
+      return null;
+    }
+
+    return Todo.fromMap(result.first);
   }
 
   Future<void> updateSyncStatus(int id, bool isSynced) async {

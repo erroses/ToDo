@@ -192,11 +192,24 @@ class _TodoPageState extends State<TodoPage> {
             await FirestoreService().syncTodo(todo);
 
             if (todo.id != null) {
-              await DatabaseHelper.instance.updateTodo(todo);
-              await DatabaseHelper.instance.updateSyncStatus(todo.id!, true);
-            }
+              //await DatabaseHelper.instance.updateTodo(todo);
+              //await DatabaseHelper.instance.updateSyncStatus(todo.id!, true);
+              final latestTodo = await DatabaseHelper.instance.getTodoById(
+                todo.id!,
+              );
 
-            print('동기화 성공: ${todo.title}');
+              if (latestTodo != null &&
+                  !latestTodo.isDeleted &&
+                  todo.title == latestTodo.title &&
+                  todo.isCompleted == latestTodo.isCompleted) {
+                latestTodo.cloudId = todo.cloudId;
+
+                await DatabaseHelper.instance.updateTodo(latestTodo);
+                await DatabaseHelper.instance.updateSyncStatus(todo.id!, true);
+
+                print('동기화 성공: ${todo.title}');
+              }
+            }
           }
         } catch (e) {
           print('동기화 실패: ${todo.title} / $e');
