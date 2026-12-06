@@ -225,27 +225,60 @@ class _TodoPageState extends State<TodoPage> {
     }
   }
 
-  Future<void> testOcr() async {
+  
+Future<void> testOcr() async {
     final text = await ocrService.pickImageAndRecognizeText();
 
     if (!mounted || text == null) return;
 
+    final controller = TextEditingController(text: text);
+
     showDialog(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (dialogContext) => AlertDialog(
         title: const Text('OCR 인식 결과'),
-        content: SingleChildScrollView(
-          child: Text(text.isEmpty ? '인식된 글자가 없습니다.' : text),
+        content: TextField(
+          controller: controller,
+          maxLines: 8,
+          minLines: 3,
+          decoration: const InputDecoration(
+            hintText: '인식된 텍스트를 수정하세요.',
+            border: OutlineInputBorder(),
+          ),
         ),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('닫기'),
+            onPressed: () {
+              Navigator.pop(dialogContext);
+            },
+            child: const Text('취소'),
+          ),
+          TextButton(
+            onPressed: () async {
+              final todos = controller.text
+                  .split(RegExp(r'\r?\n'))
+                  .map((line) => line.trim())
+                  .where((line) => line.isNotEmpty)
+                  .toList();
+
+              if (todos.isEmpty) return;
+
+              Navigator.pop(dialogContext);
+
+              for (final todo in todos) {
+                await addTodo(todo);
+              }
+
+              controller.dispose();
+            },
+
+            child: const Text('할 일 추가'),
           ),
         ],
       ),
     );
   }
+
 
   @override
   Widget build(BuildContext context) {
