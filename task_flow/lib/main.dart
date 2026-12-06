@@ -99,6 +99,23 @@ class _TodoPageState extends State<TodoPage> {
     await syncPendingTodos();
   }
 
+  Future<void> editTodo(Todo todo, String newTitle) async {
+    // 1. 제목 변경
+    todo.title = newTitle;
+
+    // 2. Firebase 재동기화 대상으로 표시
+    todo.isSynced = false;
+
+    // 3. SQLite에 저장
+    await DatabaseHelper.instance.updateTodo(todo);
+
+    // 4. 화면 갱신
+    await loadTodos();
+
+    // 5. Firebase 동기화 시도
+    await syncPendingTodos();
+  }
+
   // 할 일 삭제
   Future<void> deleteTodo(Todo todo) async {
     // 1. 화면에서 제거
@@ -415,6 +432,9 @@ class _TodoPageState extends State<TodoPage> {
                       onDelete: () {
                         deleteTodo(todo);
                       },
+                      onEdit: (newTitle) {
+                        return editTodo(todo, newTitle);
+                      },
                     ),
                   );
                 },
@@ -527,11 +547,14 @@ class TodoItem extends StatelessWidget {
   final VoidCallback onTap;
   final VoidCallback onDelete;
 
+  final Future<void> Function(String title) onEdit;
+
   const TodoItem({
     super.key,
     required this.todo,
     required this.onTap,
     required this.onDelete,
+    required this.onEdit,
   });
 
   void showEditDialog(BuildContext context) {
@@ -555,8 +578,16 @@ class TodoItem extends StatelessWidget {
               child: const Text('취소'),
             ),
             TextButton(
-              onPressed: () {
-                // 다음 단계에서 저장 기능 연결
+              onPressed: () async {
+                final newTitle = controller.text.trim();
+
+                if (newTitle.isEmpty || newTitle.length > 200) {
+                  return;
+                }
+
+                await onEdit(newTitle);
+
+                if (!context.mounted) return;
                 Navigator.pop(context);
               },
               child: const Text('저장'),
