@@ -28,10 +28,11 @@ class DatabaseHelper {
 
     return await openDatabase(
       path,
-      version: 4,
+      version: 5,
       onCreate: _createDB,
       onUpgrade: (db, oldVersion, newVersion) async {
         if (oldVersion < 2) {
+          // Firebase 추가
           await db.execute('ALTER TABLE todos ADD COLUMN cloudId TEXT');
         }
 
@@ -52,6 +53,20 @@ class DatabaseHelper {
             'ALTER TABLE todos ADD COLUMN isDeleted INTEGER NOT NULL DEFAULT 0',
           );
         }
+
+        if (oldVersion < 5) {
+          final columns = await db.rawQuery('PRAGMA table_info(todos)');
+
+          final hasIsDeleted = columns.any(
+            (column) => column['name'] == 'isDeleted',
+          );
+
+          if (!hasIsDeleted) {
+            await db.execute(
+              'ALTER TABLE todos ADD COLUMN isDeleted INTEGER NOT NULL DEFAULT 0',
+            );
+          }
+        }
       },
     );
   }
@@ -68,6 +83,7 @@ class DatabaseHelper {
         isCompleted INTEGER NOT NULL DEFAULT 0,
         cloudId TEXT,
         isSynced INTEGER NOT NULL DEFAULT 0
+        isDeleted INTEGER NOT NULL DEFAULT 0
       )
     ''');
   }

@@ -1,7 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-
 import 'firebase_options.dart';
 
 import 'todo.dart';
@@ -9,9 +8,12 @@ import 'database_helper.dart';
 import 'firestore_service.dart';
 import 'ocr_service.dart';
 
+enum TodoFilter { all, incomplete, completed }
+
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
+  // Firebase 초기화
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
 
   try {
@@ -27,6 +29,7 @@ Future<void> main() async {
   runApp(const TaskFlowApp());
 }
 
+// 앱 전체 설정
 class TaskFlowApp extends StatelessWidget {
   const TaskFlowApp({super.key});
 
@@ -44,14 +47,13 @@ class TaskFlowApp extends StatelessWidget {
   }
 }
 
+// 메인 페이지
 class TodoPage extends StatefulWidget {
   const TodoPage({super.key});
 
   @override
   State<TodoPage> createState() => _TodoPageState();
 }
-
-enum TodoFilter { all, incomplete, completed }
 
 class _TodoPageState extends State<TodoPage> {
   TodoFilter currentFilter = TodoFilter.all;
@@ -221,6 +223,7 @@ class _TodoPageState extends State<TodoPage> {
       ),
     );
   }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
