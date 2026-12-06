@@ -9,6 +9,8 @@ import 'database_helper.dart';
 import 'firestore_service.dart';
 import 'ocr_service.dart';
 
+import 'settings_page.dart';
+
 enum TodoFilter { all, incomplete, completed }
 
 Future<void> main() async {
@@ -288,6 +290,19 @@ Future<void> testOcr() async {
           'TaskFlow',
           style: TextStyle(fontWeight: FontWeight.bold),
         ),
+        actions: [
+          IconButton(
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => SettingsPage(onSync: syncAllTodos),
+                ),
+              );
+            },
+            icon: const Icon(Icons.settings),
+          ),
+        ],
       ),
 
       body: Padding(
@@ -447,6 +462,33 @@ Future<void> testOcr() async {
 
     // 4. 최종 화면 갱신
     await loadTodos();
+  }
+
+  Future<void> syncAllTodos() async {
+    // 1. 로컬 데이터 업로드
+    await syncPendingTodos();
+
+    // 2. Firebase 데이터 다운로드
+    try {
+      final cloudTodos = await FirestoreService().getTodos();
+
+      for (final todo in cloudTodos) {
+        await DatabaseHelper.instance.upsertCloudTodo(todo);
+      }
+
+      // 3. 화면 갱신
+      await loadTodos();
+
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('동기화가 완료되었습니다.')));
+    } catch (e) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('클라우드 동기화에 실패했습니다.')));
+    }
   }
 
   Future<void> loadTodos() async {
