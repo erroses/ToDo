@@ -188,7 +188,7 @@ class _TodoPageState extends State<TodoPage> {
     return isSuccess;
   }
 
-  Future<void> testOcr() async {
+  Future<void> scanTodos() async {
     final text = await ocrService.pickImageAndRecognizeText();
 
     if (!mounted || text == null) return;
@@ -337,7 +337,7 @@ class _TodoPageState extends State<TodoPage> {
             SizedBox(
               width: double.infinity,
               child: ElevatedButton.icon(
-                onPressed: testOcr,
+                onPressed: scanTodos,
                 icon: const Icon(Icons.document_scanner),
                 label: const Text('사진에서 할 일 가져오기'),
               ),
