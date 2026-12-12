@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+/// 설정 페이지
 class SettingsPage extends StatefulWidget {
   final Future<void> Function() onSync;
 
@@ -28,7 +29,6 @@ class _SettingsPageState extends State<SettingsPage> {
           ),
 
           const SizedBox(height: 12),
-
           const ListTile(
             leading: Icon(Icons.storage),
             title: Text('로컬 저장'),
@@ -38,38 +38,35 @@ class _SettingsPageState extends State<SettingsPage> {
           const Divider(),
 
           ListTile(
-  leading: const Icon(Icons.cloud),
-  title: const Text('클라우드 동기화'),
-  subtitle: const Text('Firebase와 데이터를 동기화합니다.'),
-  trailing: isSyncing
-      ? const SizedBox(
-          width: 20,
-          height: 20,
-          child: CircularProgressIndicator(strokeWidth: 2),
-        )
-      : const Icon(Icons.chevron_right),
-  onTap: isSyncing
-      ? null
-      : () async {
-          setState(() {
-            isSyncing = true;
-          });
+            leading: const Icon(Icons.cloud),
+            title: const Text('클라우드 동기화'),
+            subtitle: const Text('Firebase와 데이터를 동기화합니다.'),
+            trailing: isSyncing
+                ? const SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Icon(Icons.chevron_right),
+            onTap: isSyncing
+                ? null
+                : () async {
+                    setState(() {
+                      isSyncing = true;
+                    });
 
-          await widget.onSync();
+                    await widget.onSync();
 
-          if (!mounted) return;
+                    if (!mounted) return;
 
-          setState(() {
-            isSyncing = false;
-          });
-        },
-),
-
+                    setState(() {
+                      isSyncing = false;
+                    });
+                  },
+          ),
 
           const Divider(),
-
           const SizedBox(height: 24),
-
           const Text(
             '계정',
             style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
@@ -82,7 +79,6 @@ class _SettingsPageState extends State<SettingsPage> {
           ),
 
           const Divider(),
-
           const SizedBox(height: 24),
 
           const Text(
