@@ -73,7 +73,7 @@ class DatabaseHelper {
     );
   }
 
-  // 테이블 생성
+  /// 테이블 생성
   Future<void> _createDB(
     Database db,
     int version,
@@ -90,7 +90,7 @@ class DatabaseHelper {
     ''');
   }
 
-  // 할 일 추가
+  /// 할 일 추가
   Future<int> insertTodo(Todo todo) async {
     final db = await database;
 
@@ -101,7 +101,31 @@ class DatabaseHelper {
     );
   }
 
-  // 할 일 전체 조회
+  /// 할 일 수정
+  Future<int> updateTodo(Todo todo) async {
+    final db = await database;
+
+    return await db.update(
+      'todos',
+      todo.toMap(),
+      where: 'id = ?',
+      whereArgs: [todo.id],
+    );
+  }
+
+  /// 할 일 삭제
+  Future<int> deleteTodo(int id) async {
+    final db = await database;
+
+    return await db.update(
+      'todos',
+      {'isDeleted': 1, 'isSynced': 0},
+      where: 'id = ?',
+      whereArgs: [id],
+    );
+  }
+
+  /// 할 일 전체 조회
   Future<List<Todo>> getTodos() async {
     final db = await database;
 
@@ -114,7 +138,7 @@ class DatabaseHelper {
     return result.map((map) => Todo.fromMap(map)).toList();
   }
 
-  // Firestore에서 가져온 할 일 저장 또는 갱신
+  /// Firestore에서 가져온 할 일 저장 또는 갱신
   Future<void> upsertCloudTodo(Todo todo) async {
     final db = await database;
 
@@ -152,30 +176,7 @@ class DatabaseHelper {
     }
   }
 
-  // 할 일 수정
-  Future<int> updateTodo(Todo todo) async {
-    final db = await database;
-
-    return await db.update(
-      'todos',
-      todo.toMap(),
-      where: 'id = ?',
-      whereArgs: [todo.id],
-    );  
-  }
-
-  // 할 일 삭제
-  Future<int> deleteTodo(int id) async {
-    final db = await database;
-
-    return await db.update(
-      'todos',
-      {'isDeleted': 1, 'isSynced': 0},
-      where: 'id = ?',
-      whereArgs: [id],
-    );
-  }
-
+  /// id 기반 할 일 검색
   Future<Todo?> getTodoById(int id) async {
     final db = await database;
 
@@ -193,6 +194,7 @@ class DatabaseHelper {
     return Todo.fromMap(result.first);
   }
 
+  /// 할 일 상태 업데이트
   Future<void> updateSyncStatus(int id, bool isSynced) async {
     final db = await database;
 
@@ -204,12 +206,14 @@ class DatabaseHelper {
     );
   }
 
+  /// 영구적 할 일 제거
   Future<int> removeTodoPermanently(int id) async {
     final db = await database;
 
     return await db.delete('todos', where: 'id = ?', whereArgs: [id]);
   }
 
+  /// 동기화 안된 할 일들
   Future<List<Todo>> getUnsyncedTodos() async {
     final db = await database;
 
