@@ -17,6 +17,7 @@ class Todo {
     this.isSynced = false,
   });
 
+  /// Todo -> Map
   Map<String, dynamic> toMap() {
     return {
       'id': id,
@@ -28,6 +29,7 @@ class Todo {
     };
   }
 
+  /// Map -> Todo
   factory Todo.fromMap(Map<String, dynamic> map) {
     return Todo(
       id: map['id'],
@@ -39,6 +41,7 @@ class Todo {
     );
   }
 
+  /// 내용물이 같은지 검사
   bool hasSameContent(Todo other) {
     return title == other.title &&
         isCompleted == other.isCompleted &&

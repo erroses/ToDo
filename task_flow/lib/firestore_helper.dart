@@ -4,17 +4,18 @@ import 'package:firebase_auth/firebase_auth.dart';
 
 import 'todo.dart';
 
-class FirestoreService {
+/// Firebase 도우미
+class FirestoreHelper {
   final FirebaseFirestore _db = FirebaseFirestore.instance;
 
-  // 현재 로그인한 사용자의 할 일 컬렉션
+  /// 현재 로그인한 사용자의 할 일 컬렉션
   CollectionReference<Map<String, dynamic>> get _todosCollection {
     final uid = FirebaseAuth.instance.currentUser!.uid;
 
     return _db.collection('users').doc(uid).collection('todos');
   }
 
-  // 할 일 추가
+  /// 할 일 추가
   Future<String> addTodo(Todo todo) async {
     final doc = await _todosCollection.add({
       'title': todo.title,
@@ -25,7 +26,7 @@ class FirestoreService {
     return doc.id;
   }
 
-  // 할 일 수정
+  /// 할 일 수정
   Future<void> updateTodo(Todo todo) async {
     if (todo.cloudId == null) {
       throw StateError('Firestore 문서 ID가 없습니다.');
@@ -37,7 +38,7 @@ class FirestoreService {
     });
   }
 
-  // 할 일 삭제
+  /// 할 일 삭제
   Future<void> deleteTodo(Todo todo) async {
     if (todo.cloudId == null) {
       throw StateError('Firestore 문서 ID가 없습니다.');
@@ -46,7 +47,7 @@ class FirestoreService {
     await _todosCollection.doc(todo.cloudId).delete();
   }
 
-  // 할 일 전체 조회
+  /// 할 일 전체 조회
   Future<List<Todo>> getTodos() async {
     final snapshot = await _todosCollection.get();
 
@@ -61,8 +62,8 @@ class FirestoreService {
     }).toList();
   }
 
-  
-Future<void> syncTodo(Todo todo) async {
+  /// 할 일 동기화
+  Future<void> syncTodo(Todo todo) async {
     if (todo.cloudId != null) {
       await updateTodo(todo);
       return;
@@ -82,5 +83,4 @@ Future<void> syncTodo(Todo todo) async {
 
     todo.cloudId = cloudId;
   }
-
 }

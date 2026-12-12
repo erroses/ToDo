@@ -6,7 +6,7 @@ import 'firebase_options.dart';
 
 import 'todo.dart';
 import 'database_helper.dart';
-import 'firestore_service.dart';
+import 'firestore_helper.dart';
 import 'ocr_service.dart';
 
 import 'settings_page.dart';
@@ -134,7 +134,7 @@ class _TodoPageState extends State<TodoPage> {
           if (todo.isDeleted) {
             // Firebase에서 삭제
             if (todo.cloudId != null) {
-              await FirestoreService().deleteTodo(todo);
+              await FirestoreHelper().deleteTodo(todo);
             }
 
             // SQLite에서도 삭제
@@ -143,7 +143,7 @@ class _TodoPageState extends State<TodoPage> {
             print('삭제 동기화 성공: ${todo.title}');
           } else {
             // 일반 할 일 동기화
-            await FirestoreService().syncTodo(todo);
+            await FirestoreHelper().syncTodo(todo);
 
             if (todo.id != null) {
               final latestTodo = await DatabaseHelper.instance.getTodoById(
@@ -458,7 +458,7 @@ class _TodoPageState extends State<TodoPage> {
 
     // Firebase와 SQLite 데이터 연결
     try {
-      final cloudTodos = await FirestoreService().getTodos();
+      final cloudTodos = await FirestoreHelper().getTodos();
 
       for (final todo in cloudTodos) {
         await DatabaseHelper.instance.upsertCloudTodo(todo);
@@ -479,7 +479,7 @@ class _TodoPageState extends State<TodoPage> {
 
     // Firebase 데이터 다운
     try {
-      final cloudTodos = await FirestoreService().getTodos();
+      final cloudTodos = await FirestoreHelper().getTodos();
 
       for (final todo in cloudTodos) {
         await DatabaseHelper.instance.upsertCloudTodo(todo);
