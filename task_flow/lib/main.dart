@@ -104,23 +104,15 @@ class _TodoPageState extends State<TodoPage> {
 
   /// 할 일 삭제 함수
   Future<void> deleteTodo(Todo todo) async {
-    // 1. 화면에서 제거
     setState(() {
       todos.remove(todo);
     });
 
-    // 2. SQLite에서 삭제
     if (todo.id != null) {
       await DatabaseHelper.instance.deleteTodo(todo.id!);
     }
 
-    // 3. Firestore에서 삭제
-    try {
-      await FirestoreService().deleteTodo(todo);
-      print('Firestore 삭제 동기화 성공!');
-    } catch (e) {
-      print('Firestore 삭제 동기화 실패: $e');
-    }
+    await syncPendingTodos();
   }
 
   /// Firebase와 연동 함수
@@ -286,7 +278,7 @@ class _TodoPageState extends State<TodoPage> {
       },
     );
   }
-  
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
