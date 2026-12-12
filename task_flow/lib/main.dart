@@ -75,8 +75,6 @@ class _TodoPageState extends State<TodoPage> {
     await DatabaseHelper.instance.insertTodo(todo);
     await loadTodos();
 
-    print('SQLite 저장 성공!');
-
     syncPendingTodos();
   }
 
@@ -127,54 +125,68 @@ class _TodoPageState extends State<TodoPage> {
     bool isSuccess = true;
 
     try {
-      final unsyncedTodos = await DatabaseHelper.instance.getUnsyncedTodos();
+      do {
+        isSyncRequested = false;
 
-      for (final todo in unsyncedTodos) {
-        try {
-          if (todo.isDeleted) {
-            // Firebase에서 삭제
-            if (todo.cloudId != null) {
-              await FirestoreHelper().deleteTodo(todo);
-            }
+        final unsyncedTodos = await DatabaseHelper.instance.getUnsyncedTodos();
 
-            // SQLite에서도 삭제
-            await DatabaseHelper.instance.removeTodoPermanently(todo.id!);
+        for (final todo in unsyncedTodos) {
+          try {
+            print(
+              // 테스트 코드
+              '업로드 대상: id=${todo.id}, '
+              'title=${todo.title}, cloudId=${todo.cloudId}',
+            );
 
-            print('삭제 동기화 성공: ${todo.title}');
-          } else {
-            // 일반 할 일 동기화
-            await FirestoreHelper().syncTodo(todo);
+            if (todo.isDeleted) {
+              // Firebase에서 삭제
+              if (todo.cloudId != null) {
+                await FirestoreHelper().deleteTodo(todo);
+              }
 
-            if (todo.id != null) {
-              final latestTodo = await DatabaseHelper.instance.getTodoById(
-                todo.id!,
+              // SQLite에서도 삭제
+              await DatabaseHelper.instance.removeTodoPermanently(todo.id!);
+
+              print('삭제 동기화 성공: ${todo.title}');
+            } else {
+              // 일반 할 일 동기화
+              await FirestoreHelper().syncTodo(todo);
+
+              print(
+                // 테스트 코드
+                '업로드 완료: id=${todo.id}, '
+                'title=${todo.title}, cloudId=${todo.cloudId}',
               );
 
-              // 내용물이 같은지 확인
-              if (latestTodo != null &&
-                  !latestTodo.isDeleted &&
-                  todo.hasSameContent(latestTodo)) {
-                latestTodo.cloudId = todo.cloudId;
+              if (todo.id != null) {
+                final latestTodo = await DatabaseHelper.instance.getTodoById(
+                  todo.id!,
+                );
 
-                await DatabaseHelper.instance.updateTodo(latestTodo);
-                await DatabaseHelper.instance.updateSyncStatus(todo.id!, true);
+                // 내용물이 같은지 확인
+                if (latestTodo != null &&
+                    !latestTodo.isDeleted &&
+                    todo.hasSameContent(latestTodo)) {
+                  latestTodo.cloudId = todo.cloudId;
 
-                print('동기화 성공: ${todo.title}');
+                  await DatabaseHelper.instance.updateTodo(latestTodo);
+                  await DatabaseHelper.instance.updateSyncStatus(
+                    todo.id!,
+                    true,
+                  );
+
+                  print('동기화 성공: ${todo.title}');
+                }
               }
             }
+          } catch (e) {
+            isSuccess = false;
+            print('동기화 실패: ${todo.title} / $e');
           }
-        } catch (e) {
-          isSuccess = false;
-          print('동기화 실패: ${todo.title} / $e');
         }
-      }
+      } while (isSyncRequested);
     } finally {
       isSyncing = false;
-
-      if (isSyncRequested) {
-        isSyncRequested = false;
-        await syncPendingTodos();
-      }
     }
 
     return isSuccess;
@@ -499,8 +511,6 @@ class _TodoPageState extends State<TodoPage> {
         ),
       );
     } catch (e) {
-      print('클라우드 동기화 실패: $e');
-
       if (!mounted) return;
 
       ScaffoldMessenger.of(context)
