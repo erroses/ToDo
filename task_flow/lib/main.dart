@@ -32,7 +32,7 @@ Future<void> main() async {
   runApp(const TaskFlowApp());
 }
 
-// 앱 전체 설정
+/// 앱 전체 기본 설정
 class TaskFlowApp extends StatelessWidget {
   const TaskFlowApp({super.key});
 
@@ -50,7 +50,7 @@ class TaskFlowApp extends StatelessWidget {
   }
 }
 
-// 메인 페이지
+/// 메인 페이지
 class TodoPage extends StatefulWidget {
   const TodoPage({super.key});
 
@@ -58,6 +58,7 @@ class TodoPage extends StatefulWidget {
   State<TodoPage> createState() => _TodoPageState();
 }
 
+///
 class _TodoPageState extends State<TodoPage> {
   TodoFilter currentFilter = TodoFilter.all;
 
@@ -67,56 +68,41 @@ class _TodoPageState extends State<TodoPage> {
   bool isSyncing = false;
   bool isSyncRequested = false;
 
-  // 할 일 추가
+  /// 할 일 추가 함수
   Future<void> addTodo(String title) async {
-    // 1. SQLite에 먼저 저장
     final todo = Todo(title: title);
 
     await DatabaseHelper.instance.insertTodo(todo);
-
-    // 2. 즉시 화면 갱신
     await loadTodos();
 
     print('SQLite 저장 성공!');
 
-    // 3. 백그라운드에서 Firestore 동기화 시도
     syncPendingTodos();
   }
 
-  // 완료 상태 변경
+  /// 완료 상태 변경 함수
   Future<void> toggleTodo(Todo todo) async {
-    // 1. 화면 상태 변경
     setState(() {
       todo.isCompleted = !todo.isCompleted;
     });
 
-    // 2. SQLite에 저장하고 동기화 대기 상태로 변경
     todo.isSynced = false;
 
     await DatabaseHelper.instance.updateTodo(todo);
-
-    // 3. Firebase 동기화 시도
     await syncPendingTodos();
   }
 
+  /// 할 일 제목 수정 함수
   Future<void> editTodo(Todo todo, String newTitle) async {
-    // 1. 제목 변경
     todo.title = newTitle;
-
-    // 2. Firebase 재동기화 대상으로 표시
     todo.isSynced = false;
 
-    // 3. SQLite에 저장
     await DatabaseHelper.instance.updateTodo(todo);
-
-    // 4. 화면 갱신
     await loadTodos();
-
-    // 5. Firebase 동기화 시도
     await syncPendingTodos();
   }
 
-  // 할 일 삭제
+  /// 할 일 삭제 함수
   Future<void> deleteTodo(Todo todo) async {
     // 1. 화면에서 제거
     setState(() {
@@ -137,53 +123,9 @@ class _TodoPageState extends State<TodoPage> {
     }
   }
 
-  // 할 일 입력창
-  void showAddDialog() {
-    String inputText = '';
-
-    showDialog(
-      context: context,
-      builder: (dialogContext) {
-        return AlertDialog(
-          title: const Text('새로운 할 일'),
-          content: TextField(
-            autofocus: true,
-            maxLength: 200,
-            onChanged: (value) {
-              inputText = value;
-            },
-            decoration: const InputDecoration(
-              hintText: '할 일을 입력하세요',
-              border: OutlineInputBorder(),
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () {
-                Navigator.pop(dialogContext);
-              },
-              child: const Text('취소'),
-            ),
-            FilledButton(
-              onPressed: () {
-                final title = inputText.trim();
-
-                if (title.isEmpty) {
-                  return;
-                }
-
-                addTodo(title);
-                Navigator.pop(dialogContext);
-              },
-              child: const Text('추가'),
-            ),
-          ],
-        );
-      },
-    );
-  }
-
+  /// Firebase와 연동 함수
   Future<bool> syncPendingTodos() async {
+    /// 동기화 중이면 대기
     if (isSyncing) {
       isSyncRequested = true;
       return false;
@@ -203,7 +145,7 @@ class _TodoPageState extends State<TodoPage> {
               await FirestoreService().deleteTodo(todo);
             }
 
-            // Firebase 삭제 성공 후 SQLite에서도 실제 삭제
+            // SQLite에서도 삭제
             await DatabaseHelper.instance.removeTodoPermanently(todo.id!);
 
             print('삭제 동기화 성공: ${todo.title}');
@@ -212,15 +154,13 @@ class _TodoPageState extends State<TodoPage> {
             await FirestoreService().syncTodo(todo);
 
             if (todo.id != null) {
-              //await DatabaseHelper.instance.updateTodo(todo);
-              //await DatabaseHelper.instance.updateSyncStatus(todo.id!, true);
               final latestTodo = await DatabaseHelper.instance.getTodoById(
                 todo.id!,
               );
 
-              if (latestTodo != null &&
-                  !latestTodo.isDeleted &&
-                  todo.title == latestTodo.title &&
+              if (latestTodo != null &&                           // 최신 Todo의 존재
+                  !latestTodo.isDeleted &&                        // 최신 Todo가 삭제되지 않았는지
+                  todo.title == latestTodo.title &&               // 최신 Todo의 제목이 같은지
                   todo.isCompleted == latestTodo.isCompleted) {
                 latestTodo.cloudId = todo.cloudId;
 
@@ -301,6 +241,52 @@ class _TodoPageState extends State<TodoPage> {
     );
   }
 
+  // 할 일 입력창
+  void showAddDialog() {
+    String inputText = '';
+
+    showDialog(
+      context: context,
+      builder: (dialogContext) {
+        return AlertDialog(
+          title: const Text('새로운 할 일'),
+          content: TextField(
+            autofocus: true,
+            maxLength: 200,
+            onChanged: (value) {
+              inputText = value;
+            },
+            decoration: const InputDecoration(
+              hintText: '할 일을 입력하세요',
+              border: OutlineInputBorder(),
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () {
+                Navigator.pop(dialogContext);
+              },
+              child: const Text('취소'),
+            ),
+            FilledButton(
+              onPressed: () {
+                final title = inputText.trim();
+
+                if (title.isEmpty) {
+                  return;
+                }
+
+                addTodo(title);
+                Navigator.pop(dialogContext);
+              },
+              child: const Text('추가'),
+            ),
+          ],
+        );
+      },
+    );
+  }
+  
   @override
   Widget build(BuildContext context) {
     return Scaffold(
