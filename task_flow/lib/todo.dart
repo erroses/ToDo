@@ -1,4 +1,3 @@
-
 class Todo {
   final int? id; // SQLite에서 사용하는 고유 ID
   String? cloudId; // Firestore에서 사용하는 문서 ID
@@ -38,5 +37,11 @@ class Todo {
       isDeleted: map['isDeleted'] == 1,
       isSynced: map['isSynced'] == 1,
     );
+  }
+
+  bool hasSameContent(Todo other) {
+    return title == other.title &&
+        isCompleted == other.isCompleted &&
+        isDeleted == other.isDeleted;
   }
 }

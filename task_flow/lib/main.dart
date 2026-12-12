@@ -158,10 +158,10 @@ class _TodoPageState extends State<TodoPage> {
                 todo.id!,
               );
 
-              if (latestTodo != null &&                           // 최신 Todo의 존재
-                  !latestTodo.isDeleted &&                        // 최신 Todo가 삭제되지 않았는지
-                  todo.title == latestTodo.title &&               // 최신 Todo의 제목이 같은지
-                  todo.isCompleted == latestTodo.isCompleted) {
+              // 내용물이 같은지 확인
+              if (latestTodo != null &&
+                  !latestTodo.isDeleted &&
+                  todo.hasSameContent(latestTodo)) {
                 latestTodo.cloudId = todo.cloudId;
 
                 await DatabaseHelper.instance.updateTodo(latestTodo);
