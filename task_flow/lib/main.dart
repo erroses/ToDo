@@ -20,10 +20,7 @@ Future<void> main() async {
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
 
   try {
-    final credential = await FirebaseAuth.instance.signInAnonymously();
-
-    print('익명 로그인 성공!');
-    print('UID: ${credential.user?.uid}');
+    await FirebaseAuth.instance.signInAnonymously();
   } on FirebaseAuthException catch (e) {
     print('로그인 실패: ${e.code}');
     print('오류 내용: ${e.message}');
@@ -132,12 +129,6 @@ class _TodoPageState extends State<TodoPage> {
 
         for (final todo in unsyncedTodos) {
           try {
-            print(
-              // 테스트 코드
-              '업로드 대상: id=${todo.id}, '
-              'title=${todo.title}, cloudId=${todo.cloudId}',
-            );
-
             if (todo.isDeleted) {
               // Firebase에서 삭제
               if (todo.cloudId != null) {
@@ -146,17 +137,9 @@ class _TodoPageState extends State<TodoPage> {
 
               // SQLite에서도 삭제
               await DatabaseHelper.instance.removeTodoPermanently(todo.id!);
-
-              print('삭제 동기화 성공: ${todo.title}');
             } else {
               // 일반 할 일 동기화
               await FirestoreHelper().syncTodo(todo);
-
-              print(
-                // 테스트 코드
-                '업로드 완료: id=${todo.id}, '
-                'title=${todo.title}, cloudId=${todo.cloudId}',
-              );
 
               if (todo.id != null) {
                 final latestTodo = await DatabaseHelper.instance.getTodoById(
@@ -174,8 +157,6 @@ class _TodoPageState extends State<TodoPage> {
                     todo.id!,
                     true,
                   );
-
-                  print('동기화 성공: ${todo.title}');
                 }
               }
             }
@@ -475,8 +456,6 @@ class _TodoPageState extends State<TodoPage> {
       for (final todo in cloudTodos) {
         await DatabaseHelper.instance.upsertCloudTodo(todo);
       }
-
-      print('Firestore 다운로드 완료!');
     } catch (e) {
       print('Firestore 다운로드 실패: $e');
     }
