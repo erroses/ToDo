@@ -56,7 +56,6 @@ class _SettingsPageState extends State<SettingsPage> {
                     });
 
                     await widget.onSync();
-
                     if (!mounted) return;
 
                     setState(() {
