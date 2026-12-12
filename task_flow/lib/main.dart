@@ -180,6 +180,7 @@ class _TodoPageState extends State<TodoPage> {
     return isSuccess;
   }
 
+  /// OCR 결과창 함수
   Future<void> scanTodos() async {
     final text = await ocrService.pickImageAndRecognizeText();
 
@@ -187,6 +188,7 @@ class _TodoPageState extends State<TodoPage> {
 
     final controller = TextEditingController(text: text);
 
+    // 알림창
     showDialog(
       context: context,
       builder: (dialogContext) => AlertDialog(
@@ -237,6 +239,7 @@ class _TodoPageState extends State<TodoPage> {
   void showAddDialog() {
     String inputText = '';
 
+    // 입력창
     showDialog(
       context: context,
       builder: (dialogContext) {
@@ -429,6 +432,7 @@ class _TodoPageState extends State<TodoPage> {
     );
   }
 
+  /// 할 일 필터링 함수
   List<Todo> get filteredTodos {
     switch (currentFilter) {
       case TodoFilter.all:
@@ -449,13 +453,10 @@ class _TodoPageState extends State<TodoPage> {
   }
 
   Future<void> initializeTodos() async {
-    // 1. SQLite 데이터를 먼저 화면에 표시
-    await loadTodos();
-
-    // 2. 동기화 대기 데이터 먼저 업로드
+    await loadTodos(); // SQLite 데이터 표시
     await syncPendingTodos();
 
-    // 3. Firestore에서 데이터 가져오기
+    // Firebase와 SQLite 데이터 연결
     try {
       final cloudTodos = await FirestoreService().getTodos();
 
@@ -468,15 +469,15 @@ class _TodoPageState extends State<TodoPage> {
       print('Firestore 다운로드 실패: $e');
     }
 
-    // 4. 최종 화면 갱신
+    // 최종 화면 갱신
     await loadTodos();
   }
 
   Future<void> syncAllTodos() async {
-    // 1. 로컬 데이터 업로드
+    // 로컬 데이터 업로드
     final uploadSuccess = await syncPendingTodos();
 
-    // 2. Firebase 데이터 다운로드
+    // Firebase 데이터 다운
     try {
       final cloudTodos = await FirestoreService().getTodos();
 
@@ -484,12 +485,12 @@ class _TodoPageState extends State<TodoPage> {
         await DatabaseHelper.instance.upsertCloudTodo(todo);
       }
 
-      // 3. 화면 갱신
+      // 화면 갱신
       await loadTodos();
 
       if (!mounted) return;
 
-      // 4. 동기화 결과 표시
+      // 동기화 결과 표시
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
@@ -507,6 +508,7 @@ class _TodoPageState extends State<TodoPage> {
     }
   }
 
+  /// 화면 갱신 함수
   Future<void> loadTodos() async {
     final loadedTodos = await DatabaseHelper.instance.getTodos();
 
