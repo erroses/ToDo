@@ -1,17 +1,15 @@
-
 import 'package:sqflite/sqflite.dart';
 import 'package:path/path.dart';
 import 'todo.dart';
 
+/// SQLite 도우미
 class DatabaseHelper {
-  // 싱글턴 인스턴스
   static final DatabaseHelper instance = DatabaseHelper._init();
-
   static Database? _database;
 
   DatabaseHelper._init();
 
-  // 데이터베이스 가져오기
+  /// DB 가져오기
   Future<Database> get database async {
     if (_database != null) {
       return _database!;
@@ -21,7 +19,7 @@ class DatabaseHelper {
     return _database!;
   }
 
-  // 데이터베이스 초기화
+  /// DB 초기화
   Future<Database> _initDB(String fileName) async {
     final dbPath = await getDatabasesPath();
     final path = join(dbPath, fileName);
@@ -31,16 +29,18 @@ class DatabaseHelper {
       version: 5,
       onCreate: _createDB,
       onUpgrade: (db, oldVersion, newVersion) async {
+        // Firebase를 위한 cloudId 항목을 추가
         if (oldVersion < 2) {
-          // Firebase 추가
           await db.execute('ALTER TABLE todos ADD COLUMN cloudId TEXT');
         }
 
+        // Firebase 동기화 여부를 저장할 isSynced 항목 추가
         if (oldVersion < 3) {
           await db.execute(
             'ALTER TABLE todos ADD COLUMN isSynced INTEGER NOT NULL DEFAULT 0',
           );
 
+          // 연결된 애들은 동기화 완료로 표시
           await db.execute('''
             UPDATE todos
             SET isSynced = 1
@@ -48,12 +48,14 @@ class DatabaseHelper {
           ''');
         }
 
+        // 할 일 삭제를 위해 isDeleted 항목 추가
         if (oldVersion < 4) {
           await db.execute(
             'ALTER TABLE todos ADD COLUMN isDeleted INTEGER NOT NULL DEFAULT 0',
           );
         }
 
+        // isDeleted 여부를 확인하고 누락된 경우 추가
         if (oldVersion < 5) {
           final columns = await db.rawQuery('PRAGMA table_info(todos)');
 
@@ -79,11 +81,11 @@ class DatabaseHelper {
     await db.execute('''
       CREATE TABLE todos (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
+        cloudId TEXT,
         title TEXT NOT NULL,
         isCompleted INTEGER NOT NULL DEFAULT 0,
-        cloudId TEXT,
+        isDeleted INTEGER NOT NULL DEFAULT 0,
         isSynced INTEGER NOT NULL DEFAULT 0
-        isDeleted INTEGER NOT NULL DEFAULT 0
       )
     ''');
   }
